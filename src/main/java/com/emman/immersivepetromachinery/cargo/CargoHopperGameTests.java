@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ImmersivePetroMachinery.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CargoHopperGameTests {
-    private static final BlockPos MACHINE = new BlockPos(1, 1, 1);
+    private static final BlockPos MACHINE = new BlockPos(1, 4, 1);
 
     private CargoHopperGameTests() {
     }
@@ -160,6 +160,42 @@ public final class CargoHopperGameTests {
                             "Exactly one item must exist downstream: no loss or duplication");
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 150)
+    public static void one_uuid_across_stop_resume_seam_and_downstream(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(MACHINE);
+        Direction out = Direction.EAST;
+        var hopper = placeHopper(helper, out, 1);
+        placeStandardConveyor(helper, out, out);
+        level.setBlockAndUpdate(origin.relative(out, 2), level.getBlockState(origin.relative(out)));
+        ItemEntity[] tracked = new ItemEntity[1];
+        double[] frozen = new double[1];
+        helper.startSequence().thenWaitUntil(() -> {
+            var items = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(3));
+            helper.assertTrue(items.size() == 1 && items.getFirst().getPersistentData().contains(CargoTransit.TAG),
+                    "Expected one actual entity inside R61");
+            tracked[0] = items.getFirst();
+        }).thenExecuteAfter(5, () -> {
+            frozen[0] = tracked[0].getX();
+            helper.assertTrue(frozen[0] > CargoTransit.point(origin,out,0).x && frozen[0] < origin.getX()+1,
+                    "No forward travel inside hopper");
+            placeStandardConveyor(helper, out, Direction.NORTH);
+        }).thenExecuteAfter(12, () -> {
+            helper.assertTrue(Math.abs(tracked[0].getX()-frozen[0]) < 1e-6, "Misaligned belt failed to stop");
+            helper.assertValueEqual(1, nearbyIron(helper), "Count during pause");
+            placeStandardConveyor(helper, out, out);
+        }).thenWaitUntil(() -> helper.assertTrue(tracked[0].getX() >= origin.getX()+1, "No seam crossing"))
+          .thenExecute(() -> {
+              helper.assertTrue(tracked[0].getX() < origin.getX()+1.13, "Skipped to receiver center");
+              helper.assertFalse(tracked[0].getPersistentData().contains(CargoTransit.TAG), "Route still active");
+          }).thenWaitUntil(() -> helper.assertTrue(tracked[0].getX() >= origin.getX()+2, "No downstream arrival"))
+          .thenExecute(() -> {
+              helper.assertTrue(level.getEntity(tracked[0].getUUID()) == tracked[0], "Replaced entity");
+              helper.assertValueEqual(1, nearbyIron(helper), "Loss or duplication");
+              helper.assertTrue(hopper.getBufferForDiagnostics().getStackInSlot(0).isEmpty(), "Residual cargo");
+          }).thenSucceed();
     }
 
     private static CargoHopperBlockEntity placeHopper(GameTestHelper helper, Direction output, int iron) {

@@ -1,8 +1,5 @@
 package com.emman.immersivepetromachinery.cargo;
 
-import blusunrize.immersiveengineering.common.blocks.metal.ConveyorBeltBlockEntity;
-import blusunrize.immersiveengineering.common.blocks.metal.ConveyorBlock;
-import blusunrize.immersiveengineering.common.blocks.metal.conveyors.BasicConveyor;
 import com.emman.immersivepetromachinery.registry.IPMBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -28,6 +25,25 @@ public final class CargoHopperBlockEntity extends BlockEntity {
     public static final int BUFFER_SLOTS = 9; // provisional internal test capacity
     public static final int TRANSFER_INTERVAL_TICKS = 8; // provisional test throughput
     private static final String INVENTORY_KEY = "R61Inventory";
+
+    private long lastMotion = Long.MIN_VALUE;
+    private int driveTicks;
+
+    void drive(int ticks) {
+        lastMotion = level.getGameTime();
+        driveTicks = ticks;
+    }
+
+    public float driveSeconds(float partial) {
+        return (driveTicks + (level.getGameTime() == lastMotion ? partial : 0)) / 20f;
+    }
+
+    void moved(ServerLevel server) {
+        if (lastMotion == server.getGameTime()) return;
+        lastMotion = server.getGameTime();
+        driveTicks = (driveTicks + 1) % 192;
+        server.blockEvent(worldPosition, getBlockState().getBlock(), 61, driveTicks);
+    }
 
     private final ItemStackHandler buffer = new ItemStackHandler(BUFFER_SLOTS) {
         @Override
@@ -97,19 +113,9 @@ public final class CargoHopperBlockEntity extends BlockEntity {
         }
         Direction facing = getBlockState().getValue(CargoHopperBlock.FACING);
         BlockPos targetPos = worldPosition.relative(facing);
-        if (!level.hasChunkAt(targetPos)) {
+        if (!CargoTransit.ready(level, worldPosition, facing) || !CargoTransit.entryClear(level, worldPosition, facing)) {
             return false;
         }
-        BlockState targetState = level.getBlockState(targetPos);
-        if (!(targetState.getBlock() instanceof ConveyorBlock target)
-                || target.getType() != BasicConveyor.TYPE
-                || targetState.getValue(ConveyorBlock.FACING) != facing
-                || !(level.getBlockEntity(targetPos) instanceof ConveyorBeltBlockEntity<?> belt)
-                || belt.getConveyorInstance() == null
-                || belt.getConveyorInstance().isBlocked()) {
-            return false;
-        }
-
         IItemHandler receiver = level.getCapability(
                 Capabilities.ItemHandler.BLOCK, targetPos, facing.getOpposite());
         if (receiver == null || receiver.getSlots() < 1) {
@@ -125,12 +131,7 @@ public final class CargoHopperBlockEntity extends BlockEntity {
             if (!simulatedRemainder.isEmpty()) {
                 return false;
             }
-            ItemStack actualRemainder = receiver.insertItem(0, offered.copy(), false);
-            if (!actualRemainder.isEmpty()) {
-                return false;
-            }
-            buffer.extractItem(slot, 1, false);
-            return true;
+            return CargoTransit.deploy(level, worldPosition, facing, receiver, buffer, slot);
         }
         return false;
     }

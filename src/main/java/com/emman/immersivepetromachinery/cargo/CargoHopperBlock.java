@@ -26,6 +26,19 @@ public final class CargoHopperBlock extends HorizontalDirectionalBlock implement
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
+    // The belt surface is two model units above the adjacent IE block base.
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
+            net.minecraft.world.level.BlockGetter level, BlockPos pos,
+            net.minecraft.world.phys.shapes.CollisionContext context) {
+        return Block.box(0, 0, 0, 16, 2, 16);
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
     @Override
     public MapCodec<CargoHopperBlock> codec() {
         return CODEC;
@@ -44,6 +57,16 @@ public final class CargoHopperBlock extends HorizontalDirectionalBlock implement
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new CargoHopperBlockEntity(pos, state);
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int data) {
+        if (id != 61) return super.triggerEvent(state, level, pos, id, data);
+        if (level.getBlockEntity(pos) instanceof CargoHopperBlockEntity hopper) {
+            hopper.drive(data);
+            return true;
+        }
+        return false;
     }
 
     @Nullable
