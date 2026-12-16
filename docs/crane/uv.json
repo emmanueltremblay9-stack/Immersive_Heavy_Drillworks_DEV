@@ -1,0 +1,176 @@
+{
+  "textures": [
+    {
+      "name": "IPM_R3_ORIGINAL_MATERIALS_00.png",
+      "size": [
+        128,
+        256
+      ],
+      "uv": [
+        128,
+        256
+      ],
+      "sha256": "d326a60b3e210921d62cae233503c6d822607d233dabf95210f9a3465edd26bc",
+      "faces": 438
+    },
+    {
+      "name": "IPM_R5_AUTHORED_SURFACES.png",
+      "size": [
+        256,
+        512
+      ],
+      "uv": [
+        256,
+        512
+      ],
+      "sha256": "219fe2b416d79a9600fe60d1b4b4b1bc0d6f553ba4ed57c3a46b2d88543ec9f1",
+      "faces": 1924
+    },
+    {
+      "name": "IPM_R8_GRID_JOINT_SERVICE.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "uv": [
+        1024,
+        1024
+      ],
+      "sha256": "d8125f01cdd656dfa3b5a222ce8986c3081b9f2d68dc632129e91f6afe01d735",
+      "faces": 1632
+    },
+    {
+      "name": "IPM_R9_FORGED_JOINTS.png",
+      "size": [
+        128,
+        128
+      ],
+      "uv": [
+        128,
+        128
+      ],
+      "sha256": "fbda62fdc5f8d953dae969d00748846fe192fd410cdddee1bc50f04395123e54",
+      "faces": 184
+    },
+    {
+      "name": "IPM_R12_1_ENAMEL_STEEL_FE.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "uv": [
+        1024,
+        1024
+      ],
+      "sha256": "db222adcb78907324407b5843aa0309569059aa973828aba3f67d338f0f9d609",
+      "faces": 1120
+    },
+    {
+      "name": "IPM_R13_TREATED_WOOD_FRAME.png",
+      "size": [
+        256,
+        256
+      ],
+      "uv": [
+        256,
+        256
+      ],
+      "sha256": "0b580cfeb36c03f280c810be00d98d23c0d94f47825c9ade2f8a3c1c5f09ee45",
+      "faces": 36
+    },
+    {
+      "name": "IPM_R19_Industrial_Atlas_1024.png",
+      "size": [
+        256,
+        512
+      ],
+      "uv": [
+        256,
+        512
+      ],
+      "sha256": "f1bd36d8651aa66f6bacaf78c5eff95f3eff2e8a2eda7f0790944d18af2a2ab9",
+      "faces": 279656
+    },
+    {
+      "name": "IPM_R26_Hoist_Ochre.png",
+      "size": [
+        128,
+        64
+      ],
+      "uv": [
+        128,
+        64
+      ],
+      "sha256": "50133a0ed994e0368eefca06ad8f295c62ff91b92619e7ff6d1186fc6134a3ea",
+      "faces": 122
+    },
+    {
+      "name": "IPM_R26_Structural_Ochre.png",
+      "size": [
+        1024,
+        512
+      ],
+      "uv": [
+        1024,
+        512
+      ],
+      "sha256": "43f8f5b0a7657a432c876a0c0d35f4a08ce788072b99d065dbe831fe6aac924d",
+      "faces": 1000
+    },
+    {
+      "name": "IPM_R18_Worn_Industrial_Atlas_512.png",
+      "size": [
+        64,
+        128
+      ],
+      "uv": [
+        64,
+        128
+      ],
+      "sha256": "627116eb13eb5dee6600e9d869c302196ca92c0a3ea9d51e5175fc88a51d4baf",
+      "faces": 912
+    },
+    {
+      "name": "IPM_R22_L1_Tool_256.png",
+      "size": [
+        256,
+        256
+      ],
+      "uv": [
+        256,
+        256
+      ],
+      "sha256": "e23dacb43596f7c5a9386d5983ff6656f91337f9e31c299638fc94d930f06ee7",
+      "faces": 1960
+    },
+    {
+      "name": "IPM_R15_IE_ROBOT_MATERIALS.png",
+      "size": [
+        64,
+        64
+      ],
+      "uv": [
+        64,
+        64
+      ],
+      "sha256": "55ff4c5c73887473b713655365bb5c699db475b63c518625d87a6214b959d64d",
+      "faces": 68
+    },
+    {
+      "name": "IPM_R22_R2_Tool_256.png",
+      "size": [
+        256,
+        256
+      ],
+      "uv": [
+        256,
+        256
+      ],
+      "sha256": "ffc8378cd2107b818dfc0a438c83bffcadd1e36dc56f156713b11a53eabc5c50",
+      "faces": 2056
+    }
+  ],
+  "issues": {
+    "absolute double area < 1e-9": 4
+  }
+}

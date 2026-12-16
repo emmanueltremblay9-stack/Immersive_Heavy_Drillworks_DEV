@@ -1,0 +1,8 @@
+{
+  "R37": "b7b4f4ddb42a7ee7f8fb8ea956665fc77cfcf1476ee66e1e888cf7f62bf93f1b",
+  "source_models/R37_Arm_L1_Laser.bbmodel": "ca538e913954501fd23824009c5c48718a1d0ff013c436d89596991cbb4c7e7f",
+  "source_models/R37_Arm_L2_Socket.bbmodel": "8b1e3cc9b88ef5b0f8911462e814617797c6442c9ac4d9156db1eb64d804ef6e",
+  "source_models/R37_Arm_R1_Gripper.bbmodel": "f6166e097c9d8f31a00385a8ca8c6c3d33a3f4b383fa2a00717eedb9d597b844",
+  "source_models/R37_Arm_R2_Torch.bbmodel": "58b2591729f4d4455f122c8030531d0f304a4895f2b590f6ae13e27615138c53",
+  "P01": "ee3c035578e03f330c141d481d63591d0b3132ffde8ce6565456bb755da39f85"
+}
