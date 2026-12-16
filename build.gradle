@@ -88,3 +88,17 @@ tasks.withType(JavaCompile).configureEach {
 processResources {
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
+
+tasks.register("craneContractTest", JavaExec) {
+    group = "verification"
+    dependsOn tasks.named("testClasses")
+    classpath = sourceSets.test.output + sourceSets.main.output
+    mainClass = "com.emman.immersivepetromachinery.crane.ServiceCranePlanTest"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.named("check") {
+    dependsOn tasks.named("craneContractTest")
+}
