@@ -25,12 +25,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ImmersivePetroMachinery.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CargoHopperGameTests {
-    private static final BlockPos MACHINE = new BlockPos(1, 4, 1);
+    private static final BlockPos MACHINE = new BlockPos(3, 1, 3);
 
     private CargoHopperGameTests() {
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "cargo_lane", timeoutTicks = 100)
     public static void aligned_standard_ie_conveyor_receives_one_item(GameTestHelper helper) {
         CargoHopperBlockEntity hopper = placeHopper(helper, Direction.EAST, 2);
         placeStandardConveyor(helper, Direction.EAST, Direction.EAST);
@@ -40,7 +40,7 @@ public final class CargoHopperGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "cargo_lane", timeoutTicks = 100)
     public static void blocked_output_holds_buffer_then_resumes(GameTestHelper helper) {
         CargoHopperBlockEntity hopper = placeHopper(helper, Direction.EAST, 2);
         helper.assertFalse(hopper.transferOneToAdjacentConveyor(helper.getLevel()), "Missing belt must block");
@@ -55,7 +55,7 @@ public final class CargoHopperGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "cargo_lane", timeoutTicks = 100)
     public static void all_four_horizontal_rotations_preserve_alignment(GameTestHelper helper) {
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             CargoHopperBlockEntity hopper = placeHopper(helper, direction, 1);
@@ -71,7 +71,7 @@ public final class CargoHopperGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "cargo_lane", timeoutTicks = 100)
     public static void ordinary_inventory_nbt_round_trip_is_lossless(GameTestHelper helper) {
         CargoHopperBlockEntity hopper = placeHopper(helper, Direction.SOUTH, 5);
         ServerLevel level = helper.getLevel();
@@ -84,7 +84,7 @@ public final class CargoHopperGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "cargo_lane", timeoutTicks = 100)
     public static void input_only_side_capability_cannot_bypass_belt(GameTestHelper helper) {
         CargoHopperBlockEntity hopper = placeHopper(helper, Direction.NORTH, 0);
         helper.assertTrue(hopper.inputCapability(Direction.UP) != null, "Top input exists");
@@ -108,7 +108,7 @@ public final class CargoHopperGameTests {
      * the block entity ticker must move the item into the first IE belt,
      * and the IE collision transport must carry it onto the second belt.
      */
-    @GameTest(template = "empty", timeoutTicks = 180)
+    @GameTest(template = "cargo_lane", timeoutTicks = 180)
     public static void registered_input_and_real_ticker_hold_then_deliver_to_downstream_ie_belt(GameTestHelper helper) {
         BlockPos machinePos = helper.absolutePos(MACHINE);
         BlockPos firstBeltPos = machinePos.relative(Direction.EAST);
@@ -162,7 +162,7 @@ public final class CargoHopperGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 150)
+    @GameTest(template = "cargo_lane", timeoutTicks = 150)
     public static void one_uuid_across_stop_resume_seam_and_downstream(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(MACHINE);
@@ -196,6 +196,70 @@ public final class CargoHopperGameTests {
               helper.assertValueEqual(1, nearbyIron(helper), "Loss or duplication");
               helper.assertTrue(hopper.getBufferForDiagnostics().getStackInSlot(0).isEmpty(), "Residual cargo");
           }).thenSucceed();
+    }
+
+    /** Serialize the real in-flight item, remove it and restore its NBT while disconnected.
+     * This checks the save format inside one server, not a whole process restart. */
+    @GameTest(template = "cargo_lane", timeoutTicks = 180)
+    public static void removed_belt_preserves_saved_transit_until_restored(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Direction out = Direction.SOUTH;
+        BlockPos origin = helper.absolutePos(MACHINE);
+        var hopper = placeHopper(helper, out, 1);
+        placeStandardConveyor(helper, out, out);
+        level.setBlockAndUpdate(origin.south(2), level.getBlockState(origin.south()));
+        class Witness {
+            ItemEntity item;
+            CompoundTag nbt = new CompoundTag();
+            java.util.UUID id;
+            double stopped;
+            void check() {
+                helper.assertTrue(level.getEntity(id) == item && item.isAlive(), "Missing transit UUID");
+                helper.assertValueEqual(1, nearbyIron(helper), "Iron conservation across reload");
+                for (int i = 0; i < hopper.getBufferForDiagnostics().getSlots(); ++i)
+                    helper.assertTrue(hopper.getBufferForDiagnostics().getStackInSlot(i).isEmpty(), "Duplicate buffer");
+            }
+        }
+        Witness w = new Witness();
+        helper.startSequence().thenWaitUntil(() -> {
+            var items = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(3),
+                    item -> item.getPersistentData().contains(CargoTransit.TAG));
+            helper.assertTrue(items.size() == 1, "No unique transit");
+            w.item = items.getFirst();
+            w.id = w.item.getUUID();
+        }).thenExecuteAfter(7, () -> {
+            w.check();
+            w.stopped = w.item.getZ();
+            helper.assertTrue(w.stopped > CargoTransit.point(origin, out, 0).z &&
+                    w.stopped < origin.getZ()+1, "Removal outside active route");
+            level.removeBlock(origin.south(), false);
+        }).thenExecuteAfter(12, () -> {
+            w.check();
+            helper.assertTrue(w.item.getZ() == w.stopped, "Movement without a receiver");
+            helper.assertTrue(w.item.save(w.nbt), "Could not persist cargo");
+            w.item.discard();
+        }).thenExecuteAfter(2, () -> {
+            helper.assertValueEqual(0, nearbyIron(helper), "Previous entity still present");
+            w.item = new ItemEntity(net.minecraft.world.entity.EntityType.ITEM, level);
+            w.item.load(w.nbt);
+            helper.assertTrue(level.addFreshEntity(w.item), "Could not restore transit");
+            w.check();
+        }).thenExecuteAfter(12, () -> {
+            w.check();
+            helper.assertTrue(w.item.getZ() == w.stopped && w.item.getPersistentData().contains(CargoTransit.TAG),
+                    "Saved route drifted or detached");
+            placeStandardConveyor(helper, out, out);
+        }).thenExecuteAfter(1, () -> {
+            w.check();
+            double delta = w.item.getZ() - w.stopped;
+            helper.assertTrue(delta >= 0 && delta <= .116, "Jump on reconnect");
+        }).thenWaitUntil(() -> helper.assertTrue(w.item.getZ() >= origin.getZ()+1, "Stuck before seam"))
+          .thenExecute(() -> {
+              w.check();
+              helper.assertTrue(w.item.getZ() < origin.getZ()+1.116 &&
+                      !w.item.getPersistentData().contains(CargoTransit.TAG), "Bad seam handoff");
+          }).thenWaitUntil(() -> helper.assertTrue(w.item.getZ() >= origin.getZ()+2, "Missing downstream arrival"))
+          .thenExecute(w::check).thenSucceed();
     }
 
     private static CargoHopperBlockEntity placeHopper(GameTestHelper helper, Direction output, int iron) {

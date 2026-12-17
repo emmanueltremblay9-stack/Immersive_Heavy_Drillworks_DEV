@@ -104,6 +104,9 @@ public final class CargoTransit {
         BlockPos origin = BlockPos.of(route.getLong("Origin"));
         Direction facing = Direction.from3DDataValue(route.getInt("Facing"));
         event.setCanceled(true);
+        // The normal item tracker interval can span almost the entire internal belt.
+        // Request a position update while moving and once when the route stalls.
+        if (item.getDeltaMovement().lengthSqr() > 0) item.hasImpulse = true;
         item.setDeltaMovement(Vec3.ZERO);
         if (!level.hasChunkAt(origin)) return;
         if (!(level.getBlockEntity(origin) instanceof CargoHopperBlockEntity machine)
@@ -118,6 +121,7 @@ public final class CargoTransit {
         Vec3 p = point(origin, facing, next);
         if (!level.noCollision(item, AABB.ofSize(p.add(0,.125,0),.25,.249,.25))) return;
         machine.moved(level);
+        item.hasImpulse = true;
         item.setDeltaMovement(motion);
         item.setPos(p);
         route.putDouble("Travel", next);

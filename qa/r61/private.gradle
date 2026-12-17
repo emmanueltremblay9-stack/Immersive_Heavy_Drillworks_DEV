@@ -1,0 +1,26 @@
+// From the project root with Java 21, run ./gradlew -I qa/r61/private.gradle r61PrivateJar
+// This profile has the existing mod ID. Never use it with the full JAR or a production save.
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+    def classes = project.layout.buildDirectory.dir('r61-only/classes')
+    def compile = project.tasks.register('compileR61Private', JavaCompile) {
+        source project.fileTree('qa/r61/java') { include '*.java' }
+        source project.fileTree('src/main/java/com/emman/immersivepetromachinery') {
+            include 'cargo/CargoHopper*.java', 'cargo/CargoTransit.java', 'client/R61Renderer.java'
+        }
+        classpath = project.sourceSets.main.compileClasspath
+        destinationDirectory.set(classes)
+        options.release.set(21)
+    }
+    project.tasks.register('r61PrivateJar', Jar) {
+        dependsOn compile
+        archiveFileName.set('IHD-R61-private.jar')
+        destinationDirectory.set(project.layout.buildDirectory.dir('r61-only'))
+        reproducibleFileOrder = true
+        preserveFileTimestamps = false
+        from classes
+        from('src/main/resources') {
+            include 'META-INF/neoforge.mods.toml', 'data/immersive_petro_machinery/structure/cargo_lane.nbt'
+        }
+    }
+}
